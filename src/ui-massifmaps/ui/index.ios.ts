@@ -98,6 +98,48 @@ export class MassifMap<T = DefaultLatLonKeys> extends MassifMapViewBase {
         return MSFMapView.alloc().init();
     }
 
+    protected getViewSize() {
+        const view = this.nativeViewProtected;
+        if (!view) {
+            return null;
+        }
+        const { height, width } = view.bounds.size;
+        return { width: Math.round(width * view.contentScaleFactor), height: Math.round(height * view.contentScaleFactor) };
+    }
+
+    protected getRenderedSize() {
+        const state = this.mapView?.getMapRenderer().getViewState();
+        return state ? { width: state.getScreenWidth(), height: state.getScreenHeight() } : null;
+    }
+
+    private mClaimedScrollViews: UIScrollView[] = [];
+
+    // a scroll view above would take the drag: it is switched off for the length of the touch
+    protected claimTouch(action: string) {
+        if (action === 'down') {
+            for (let parent = this.nativeViewProtected?.superview; parent; parent = parent.superview) {
+                if (parent instanceof UIScrollView && parent.scrollEnabled) {
+                    parent.scrollEnabled = false;
+                    this.mClaimedScrollViews.push(parent);
+                }
+            }
+        } else if (action === 'up' || action === 'cancel') {
+            this.releaseTouches();
+        }
+    }
+
+    private releaseTouches() {
+        for (const scrollView of this.mClaimedScrollViews) {
+            scrollView.scrollEnabled = true;
+        }
+        this.mClaimedScrollViews = [];
+    }
+
+    onUnloaded() {
+        this.releaseTouches();
+        super.onUnloaded();
+    }
+
     mOptions: MapOptions;
     /**
      * Wrapped once and cached: re-wrapping would drop the wrapper's own state (cached
