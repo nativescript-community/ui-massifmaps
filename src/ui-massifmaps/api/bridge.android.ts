@@ -74,6 +74,15 @@ function toArrayBuffer(bytes: androidNative.Array<number>): ArrayBuffer {
     }
 }
 
+/** A typed array reaches Java as a direct ByteBuffer, not the byte[] the SDK takes. */
+function toByteArray(bytes: Uint8Array): androidNative.Array<number> {
+    const out = Array.create('byte', bytes.length);
+    for (let i = 0; i < bytes.length; i++) {
+        out[i] = (bytes[i] << 24) >> 24;
+    }
+    return out;
+}
+
 export const bridge: NativeBridge = {
     available: !!MassifApi,
 
@@ -123,8 +132,7 @@ export const bridge: NativeBridge = {
         return data && data.length ? toArrayBuffer(data) : null;
     },
 
-    // The runtime marshals a typed array into the byte[] the SDK takes.
-    createData: (id, bytes) => MassifApi.createData(id, bytes) || 0,
+    createData: (id, bytes) => MassifApi.createData(id, toByteArray(bytes)) || 0,
 
     canConsume: CAN_CONSUME,
 

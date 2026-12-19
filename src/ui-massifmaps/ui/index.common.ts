@@ -1,4 +1,4 @@
-import { CSSType, ContentView } from '@nativescript/core';
+import { CSSType, ContentView, Property, TouchGestureEventData, booleanConverter } from '@nativescript/core';
 import { BaseNative } from '../BaseNative';
 import { LatitudeKey, LongitudeKey, MapPos, fromNativeMapPos } from '../core';
 import { Layer } from '../layers';
@@ -13,6 +13,7 @@ export const MapIdleEvent = 'mapIdle';
 export const MapMovedEvent = 'mapMoved';
 export const MapInteractionEvent = 'mapInteraction';
 export const MapClickedEvent = 'mapClicked';
+export const MapResizedEvent = 'mapResized';
 
 /**
  * MapMoveReason.h declaration order. Indexed rather than switched so a reason added later reads
@@ -216,6 +217,12 @@ export abstract class Layers<T = any> extends BaseNative<T, {}> {
     // }
 }
 
+const claimTouchesProperty = new Property<MassifMapViewBase, boolean>({
+    defaultValue: false,
+    name: 'claimTouches',
+    valueConverter: booleanConverter
+});
+
 @CSSType('MassifMap')
 export abstract class MassifMapViewBase extends ContentView {
     public static mapReadyEvent = MapReadyEvent;
@@ -224,6 +231,7 @@ export abstract class MassifMapViewBase extends ContentView {
     public static mapMovedEvent = MapMovedEvent;
     public static mapInteractionEvent = MapInteractionEvent;
     public static mapClickedEvent = MapClickedEvent;
+    public static mapResizedEvent = MapResizedEvent;
 
     //TODO: remove as it needs to be added after TS 5.7 change https://github.com/microsoft/TypeScript/pull/59860
     [key: symbol]: (...args: any[]) => any | void;
@@ -249,7 +257,11 @@ export abstract class MassifMapViewBase extends ContentView {
     @mapProperty maxZoom: number;
     @mapProperty restrictedPanning: boolean;
 
+    /** The map sits in something that scrolls: a drag that starts on it moves the map, not its parent. */
+    claimTouches: boolean;
+
     private mLayers: Layers;
+    private mResizePending = false;
     private mFacade: any = null;
     private mFacadeSubscriptions: any[] = [];
 
@@ -270,6 +282,41 @@ export abstract class MassifMapViewBase extends ContentView {
                 eventName,
                 data
             });
+        }
+    }
+
+    onLayout(left: number, top: number, right: number, bottom: number) {
+        super.onLayout(left, top, right, bottom);
+        this.mResizePending = true;
+    }
+
+    /** In pixels: what the view has been laid out to. */
+    protected abstract getViewSize(): { width: number; height: number } | null;
+    /** In pixels: what the renderer draws at, null when this build of the SDK cannot say. */
+    protected abstract getRenderedSize(): { width: number; height: number } | null;
+    /** Called for each touch action (`down`, `move`, `up`, `cancel`) while `claimTouches` is on. */
+    protected abstract claimTouch(action: string): void;
+
+    /** The renderer takes a new size on its GL thread, after the layout: `mapResized` is the first idle that has it. */
+    private checkResized() {
+        if (!this.mResizePending) {
+            return;
+        }
+        const viewSize = this.getViewSize();
+        const renderedSize = this.getRenderedSize();
+        if (viewSize?.width && renderedSize && (renderedSize.width !== viewSize.width || renderedSize.height !== viewSize.height)) {
+            return;
+        }
+        this.mResizePending = false;
+        this.raise(MapResizedEvent, viewSize);
+    }
+
+    private onClaimTouch = (event: TouchGestureEventData) => this.claimTouch(event.action);
+
+    [claimTouchesProperty.setNative](value: boolean) {
+        this.off('touch', this.onClaimTouch);
+        if (value) {
+            this.on('touch', this.onClaimTouch);
         }
     }
 
@@ -344,7 +391,16 @@ export abstract class MassifMapViewBase extends ContentView {
     private subscribeFacadeEvents() {
         for (const [viewEvent, facadeEvent] of FACADE_EVENTS) {
             this.mFacadeSubscriptions.push(
-                this.mFacade.subscribe(facadeEvent as never, (e) => this.raise(viewEvent, facadeEventData(viewEvent, e)), this.eventOptions?.[viewEvent])
+                this.mFacade.subscribe(
+                    facadeEvent as never,
+                    (e) => {
+                        this.raise(viewEvent, facadeEventData(viewEvent, e));
+                        if (viewEvent === MapIdleEvent) {
+                            this.checkResized();
+                        }
+                    },
+                    this.eventOptions?.[viewEvent]
+                )
             );
         }
     }
@@ -442,3 +498,5 @@ export abstract class MassifMapViewBase extends ContentView {
         return 0;
     }
 }
+
+claimTouchesProperty.register(MassifMapViewBase);

@@ -1,4 +1,4 @@
-import { EventData, Observable } from '@nativescript/core';
+import { EventData, ImageSource, Observable } from '@nativescript/core';
 import { bridge } from './bridge';
 import type { Delivery as NativeDelivery } from './bridge';
 import { classOfShortName, classOfSpec, enumName, enumValue, eventNames, findEvent, isKnownClass, isSubclassOf, propertyNames, resolveMethod, resolvePath, specKindOf } from '@massif-maps/typings';
@@ -851,7 +851,8 @@ export class MassifObject<C extends ClassName = any> extends Observable {
             this.mSubscriptions[name].remove();
         }
         this.mSubscriptions = {};
-        return bridge.destroy(this.handle);
+        // a handle that belonged to a view already deleted went with it: nothing left to release
+        return bridge.isValid(this.handle) && bridge.destroy(this.handle);
     }
 
     toString() {
@@ -1249,6 +1250,16 @@ export function createData(id: string, bytes: ArrayBuffer | Uint8Array): MassifO
         throw new MassifApiError(`could not create data "${id}": the id is taken or there are no bytes`);
     }
     return new MassifObject(handle as Handle<'massif::BinaryData'>, 'massif::BinaryData', id);
+}
+
+/**
+ * An image (drawn on a canvas, read from a file...) as a `data` object, so a marker, a line or a
+ * layer takes it as `{ type: 'bitmap', data: id }` with no file in between. Keep the image's `id`
+ * for as long as the spec using it may be built, and `destroy()` the result after.
+ */
+export function createImageData(id: string, image: ImageSource): MassifObject<'massif::BinaryData'> {
+    const bytes = Uint8Array.from(atob(image.toBase64String('png')), (char) => char.charCodeAt(0));
+    return createData(id, bytes);
 }
 
 export function wrap<C extends ClassName>(handle: number, className: C, id?: string): MassifObject<C> {
@@ -1689,8 +1700,11 @@ export class MapLayers extends MassifObject<'massif::Layers'> {
         return this.call('remove', handleOf(layer) as Handle);
     }
 
+    /** A list whose map is gone has nothing to clear. */
     clear(): this {
-        this.call('clear');
+        if (this.valid) {
+            this.call('clear');
+        }
         return this;
     }
 }

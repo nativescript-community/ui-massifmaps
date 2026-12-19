@@ -33,6 +33,12 @@ export const MapIdleEvent: 'mapIdle';
 export const MapMovedEvent: 'mapMoved';
 export const MapClickedEvent: 'mapClicked';
 export const MapInteractionEvent: 'mapInteraction';
+/**
+ * Fires, from the first `mapIdle` after a layout, once the renderer draws at the size the view was
+ * laid out to: a fit made on `layoutChanged` is computed on the old size. `data` is that size, in
+ * pixels. Needs the map events (surface API); on Android the renderer is read through the object API.
+ */
+export const MapResizedEvent: 'mapResized';
 
 export interface MapInfo {}
 
@@ -104,11 +110,15 @@ export interface MapClickedEventData extends MapEventData {
 
 export interface MapReadyEventData extends MapEventData {}
 export interface MapIdleEventData extends MapEventData {}
+export interface MapResizedEventData extends MapEventData {
+    data: { width: number; height: number };
+}
 
 // Same types under the event-constant names, so `import { MapStableEvent }` gives both the event
 // string and the handler argument type.
 export interface MapReadyEvent extends MapReadyEventData {}
 export interface MapIdleEvent extends MapIdleEventData {}
+export interface MapResizedEvent extends MapResizedEventData {}
 export interface MapMovedEvent extends MapMovedEventData {}
 export interface MapStableEvent extends MapStableEventData {}
 export interface MapInteractionEvent extends MapInteractionEventData {}
@@ -121,6 +131,7 @@ export interface MassifMapEventMap {
     mapStable: MapStableEvent;
     mapInteraction: MapInteractionEvent;
     mapClicked: MapClickedEvent;
+    mapResized: MapResizedEvent;
 }
 
 export { MapOptions };
@@ -156,6 +167,7 @@ export class MassifMap<T = DefaultLatLonKeys> extends View {
     public static mapMovedEvent = 'mapMoved';
     public static mapInteractionEvent = 'mapInteraction';
     public static mapClickedEvent = 'mapClicked';
+    public static mapResizedEvent = 'mapResized';
 
     /**
      * Whether every native listener the plugin installs hops to the main thread and waits before
@@ -174,6 +186,12 @@ export class MassifMap<T = DefaultLatLonKeys> extends View {
     bearing: number;
     tilt: number;
     restrictedPanning: boolean;
+    /**
+     * For a map inside something that scrolls: a drag that starts on the map moves the map, not the
+     * parent (Android: the parents may not intercept the touch; iOS: the scroll views above are
+     * switched off for the length of the touch).
+     */
+    claimTouches: boolean;
     readonly mapView: any;
     readonly metersPerPixel: number;
 
