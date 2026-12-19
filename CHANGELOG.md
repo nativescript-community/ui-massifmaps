@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.1.5](https://github.com/nativescript-community/ui-massifmaps/compare/v5.1.4...v5.1.5) (2026-12-19)
+
+### Features
+
+* **ui:** mapResized event, claimTouches, createImageData and safer teardown ([76a94d3](https://github.com/nativescript-community/ui-massifmaps/commit/76a94d381a7545facac3dd3757e1395c9e620465))
+
+### Bug Fixes
+
+* **android:** pass createData a byte[] instead of a direct ByteBuffer ([ee17662](https://github.com/nativescript-community/ui-massifmaps/commit/ee17662d23c7e01b6e05b0fbdc60528fe8e245a3))
+
 ## [5.1.4](https://github.com/nativescript-community/ui-massifmaps/compare/v5.1.3...v5.1.4) (2026-11-26)
 
 **Note:** Version bump only for package ui-massifmaps
