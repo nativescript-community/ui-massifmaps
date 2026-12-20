@@ -261,7 +261,7 @@ export abstract class MassifMapViewBase extends ContentView {
     claimTouches: boolean;
 
     private mLayers: Layers;
-    private mResizePending = false;
+    private mReportedSize: { width: number; height: number } = null;
     private mFacade: any = null;
     private mFacadeSubscriptions: any[] = [];
 
@@ -285,11 +285,6 @@ export abstract class MassifMapViewBase extends ContentView {
         }
     }
 
-    onLayout(left: number, top: number, right: number, bottom: number) {
-        super.onLayout(left, top, right, bottom);
-        this.mResizePending = true;
-    }
-
     /** In pixels: what the view has been laid out to. */
     protected abstract getViewSize(): { width: number; height: number } | null;
     /** In pixels: what the renderer draws at, null when this build of the SDK cannot say. */
@@ -297,17 +292,20 @@ export abstract class MassifMapViewBase extends ContentView {
     /** Called for each touch action (`down`, `move`, `up`, `cancel`) while `claimTouches` is on. */
     protected abstract claimTouch(action: string): void;
 
-    /** The renderer takes a new size on its GL thread, after the layout: `mapResized` is the first idle that has it. */
+    /**
+     * The renderer takes a new size on its GL thread, after the layout: `mapResized` is the first idle that has it.
+     * The size is compared with the last one told, as the layout of a native view is not always seen from here.
+     */
     private checkResized() {
-        if (!this.mResizePending) {
-            return;
-        }
         const viewSize = this.getViewSize();
-        const renderedSize = this.getRenderedSize();
-        if (viewSize?.width && renderedSize && (renderedSize.width !== viewSize.width || renderedSize.height !== viewSize.height)) {
+        if (!viewSize?.width || (this.mReportedSize?.width === viewSize.width && this.mReportedSize.height === viewSize.height)) {
             return;
         }
-        this.mResizePending = false;
+        const renderedSize = this.getRenderedSize();
+        if (renderedSize && (renderedSize.width !== viewSize.width || renderedSize.height !== viewSize.height)) {
+            return;
+        }
+        this.mReportedSize = viewSize;
         this.raise(MapResizedEvent, viewSize);
     }
 
