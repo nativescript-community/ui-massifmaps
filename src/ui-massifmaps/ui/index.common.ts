@@ -223,6 +223,12 @@ const claimTouchesProperty = new Property<MassifMapViewBase, boolean>({
     valueConverter: booleanConverter
 });
 
+const pausedProperty = new Property<MassifMapViewBase, boolean>({
+    defaultValue: false,
+    name: 'paused',
+    valueConverter: booleanConverter
+});
+
 @CSSType('MassifMap')
 export abstract class MassifMapViewBase extends ContentView {
     public static mapReadyEvent = MapReadyEvent;
@@ -259,6 +265,9 @@ export abstract class MassifMapViewBase extends ContentView {
 
     /** The map sits in something that scrolls: a drag that starts on it moves the map, not its parent. */
     claimTouches: boolean;
+
+    /** The map stops drawing (`pause()`, `resume()`): for a view in a tab or page that is hidden without being unloaded. */
+    paused: boolean;
 
     private mLayers: Layers;
     private mResizePending = false;
@@ -318,6 +327,21 @@ export abstract class MassifMapViewBase extends ContentView {
         if (value) {
             this.on('touch', this.onClaimTouch);
         }
+    }
+
+    pause() {
+        this.paused = true;
+    }
+
+    resume() {
+        this.paused = false;
+    }
+
+    /** The platform part of `paused`; the renderer is stopped and started without the view being unloaded. */
+    protected abstract setNativePaused(paused: boolean): void;
+
+    [pausedProperty.setNative](value: boolean) {
+        this.setNativePaused(value);
     }
 
     public onLoaded() {
@@ -500,3 +524,4 @@ export abstract class MassifMapViewBase extends ContentView {
 }
 
 claimTouchesProperty.register(MassifMapViewBase);
+pausedProperty.register(MassifMapViewBase);

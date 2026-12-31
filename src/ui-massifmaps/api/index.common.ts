@@ -1,5 +1,7 @@
 import { EventData, ImageSource, Observable } from '@nativescript/core';
 import { bridge } from './bridge';
+import { untilIdle } from './wait';
+import type { WaitOptions, WaitResult } from './wait';
 import type { Delivery as NativeDelivery } from './bridge';
 import { classOfShortName, classOfSpec, enumName, enumValue, eventNames, findEvent, isKnownClass, isSubclassOf, propertyNames, resolveMethod, resolvePath, specKindOf } from '@massif-maps/typings';
 import type {
@@ -32,6 +34,7 @@ import type {
 
 // `export type *`, not `export *`: the types have no runtime module and a value re-export would not be elided
 export type * from '@massif-maps/typings';
+export type { WaitOptions, WaitResult } from './wait';
 
 /**
  * Typed layer over the SDK's string facade (create, destroy, set, get, call, on). Paths, spec keys,
@@ -280,6 +283,27 @@ export class PropertyGroup<C extends ClassName = any> {
         return this;
     }
 
+    /** Several properties in one crossing, from a record whose keys are only known at run time. */
+    applyByName(values: { [path: string]: unknown }): this {
+        return this.apply(values as never);
+    }
+
+    /** `get` for a name known only at run time: the compile-time path check is the one thing it drops. */
+    getByName(path: string): unknown {
+        return this.owner.getByName(this.path(path));
+    }
+
+    /** `set` for a name known only at run time. */
+    setByName(path: string, value: unknown): this {
+        this.owner.setByName(this.path(path), value);
+        return this;
+    }
+
+    /** A method of the object this group stands for, e.g. `terrain.call('getElevation', [lng, lat])`. */
+    call<M extends MethodName<C>>(method: M, ...args: MethodArgs<C, M>): CallResult<C, M> {
+        return this.owner.callByName(this.path(method), ...args) as CallResult<C, M>;
+    }
+
     getPos(path: string, projection?: ProjectionName) {
         return this.owner.getPos(this.path(path), projection);
     }
@@ -371,6 +395,26 @@ export class MassifObject<C extends ClassName = any> extends Observable {
     /** The same without throwing, for a path that may legitimately not be there. */
     trySet<P extends WritablePath<C>>(path: P, value: WriteAt<C, P>): number {
         return this.write(path as string, value);
+    }
+
+    /** `get` for a name known only at run time (a probe list, a settings record): the compile-time path check is the one thing it drops. */
+    getByName(path: string): unknown {
+        return this.read(path);
+    }
+
+    /** `set` for a name known only at run time. */
+    setByName(path: string, value: unknown): this {
+        return this.set(path as never, value as never);
+    }
+
+    /** `apply` for a record whose keys are only known at run time. */
+    applyByName(values: { [path: string]: unknown }): this {
+        return this.apply(values as never);
+    }
+
+    /** `call` for a method named at run time; an object result is the caller's to `destroy()`, as with `call`. */
+    callByName(method: string, ...args: unknown[]): unknown {
+        return this.invoke(method, args);
     }
 
     private write(path: string, value: unknown): number {
@@ -1417,7 +1461,9 @@ export class MapCamera {
     /** @param size The view's pixel size: BaseMapView exposes none, so the map measures it. */
     constructor(
         private readonly view: MassifObject<'massif::BaseMapView'>,
-        private readonly size: () => { width: number; height: number }
+        private readonly size: () => { width: number; height: number },
+        /** The map's `map.idle`: what `whenStopped` waits on. */
+        private readonly onIdle?: (handler: () => void) => Subscription
     ) {}
 
     /** Milliseconds the NEXT move animates over; reset once used. */
@@ -1601,6 +1647,28 @@ export class MapCamera {
             this.view.call('moveTo', pos, zoom, rotation, tilt);
         }
         return this;
+    }
+
+    /**
+     * `moveTo` that settles when the camera has landed: resolves `'done'` once no flight is running (at once when
+     * `duration` is 0 or the camera is there already), `'timeout'` when `options.timeout` ran out first. A flight another
+     * move or a gesture replaces keeps the promise waiting until the last one ends. UNVERIFIED on a device.
+     */
+    flyTo(position: AnyPosition, options: { zoom?: number; rotation?: number; tilt?: number; climbHeight?: number; duration?: number } & WaitOptions = {}): CancellablePromise<WaitResult> {
+        const { timeout, ...move } = options;
+        this.moveTo(position, move);
+        return this.whenStopped({ timeout });
+    }
+
+    /**
+     * Resolves once the camera is not flying: at once when it is not, else at the first `map.idle` after the flight
+     * ended. Only flights count (a `moveTo` or `fitBounds` with a `duration`); a kinetic pan after a gesture is not one.
+     */
+    whenStopped(options: WaitOptions = {}): CancellablePromise<WaitResult> {
+        if (!this.onIdle) {
+            throw new MassifApiError('this camera was built without the map it waits on');
+        }
+        return untilIdle(this.onIdle, () => !this.isMoving(), options);
     }
 
     /** `screen` defaults to the whole view. */
@@ -1892,9 +1960,29 @@ export class MassifMap extends MassifObject<'massif::Options'> {
                 this.mOwned.push(['view', id]);
             }
             const view = new MassifObject(handle as Handle<'massif::BaseMapView'>, 'massif::BaseMapView', id);
-            this.mCamera = new MapCamera(view, () => this.size());
+            this.mCamera = new MapCamera(
+                view,
+                () => this.size(),
+                (handler) => this.onIdle(() => handler())
+            );
         }
         return this.mCamera;
+    }
+
+    /**
+     * Resolves `'done'` once the terrain is not holding the ground flat for tiles it is still waiting on (its
+     * `switching` flag), so a 3D flight can start on the ground it will fly over; at once when it is not holding.
+     * Checked at each `map.idle`; a frame is asked for while it waits, as nothing else draws one when the
+     * tiles are decoded already. Needs a map with terrain options (`map.terrain(spec)`).
+     */
+    whenTerrainReady(options: WaitOptions = {}): CancellablePromise<WaitResult> {
+        const terrain = this.terrain();
+        return untilIdle(
+            (handler) => this.onIdle(() => handler()),
+            () => terrain.get('switching') !== true,
+            options,
+            () => this.requestRedraw()
+        );
     }
 
     /** Shorthand for `eventOptions({ projection })`. */

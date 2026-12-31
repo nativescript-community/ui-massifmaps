@@ -192,6 +192,14 @@ export class MassifMap<T = DefaultLatLonKeys> extends View {
      * switched off for the length of the touch).
      */
     claimTouches: boolean;
+    /**
+     * Stops the map drawing, `onPause` of the native view on Android. The plugin does it itself when the view
+     * unloads; this is for a view that is hidden without unloading (a collapsed tab). A map paused stays so when its view
+     * loads. iOS: no-op, its surface goes with its window.
+     */
+    paused: boolean;
+    pause(): void;
+    resume(): void;
     readonly mapView: any;
     readonly metersPerPixel: number;
 

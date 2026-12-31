@@ -140,6 +140,9 @@ export class MassifMap<T = DefaultLatLonKeys> extends MassifMapViewBase {
         super.onUnloaded();
     }
 
+    // the view draws on demand and its surface goes with its window: there is nothing to stop
+    protected setNativePaused(_paused: boolean) {}
+
     mOptions: MapOptions;
     /**
      * Wrapped once and cached: re-wrapping would drop the wrapper's own state (cached
