@@ -145,9 +145,18 @@ export class MassifMap<T = DefaultLatLonKeys> extends MassifMapViewBase {
         }
     }
 
+    protected setNativePaused(paused: boolean) {
+        if (paused) {
+            this.nativeViewProtected?.onPause();
+        } else {
+            this.nativeViewProtected?.onResume();
+        }
+    }
+
     onLoaded() {
         super.onLoaded();
-        if (this.nativeViewProtected) {
+        // a map paused by the app stays paused when its view loads
+        if (this.nativeViewProtected && !this.paused) {
             this.nativeViewProtected.onResume();
         }
     }
