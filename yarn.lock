@@ -10931,7 +10931,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
-    "@massif-maps/typings": "npm:^6.5.0"
+    "@massif-maps/typings": "npm:^6.5.4"
     "@nativescript-community/plugin-seed-tools": "portal:tools"
     "@nativescript-community/template-snippet": "file:demo-snippets"
   languageName: unknown
