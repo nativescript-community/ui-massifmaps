@@ -146,6 +146,10 @@ export class MassifMap<T = DefaultLatLonKeys> extends MassifMapViewBase {
     }
 
     protected setNativePaused(paused: boolean) {
+        // a view that is not loaded is paused already (`onUnloaded`) or not started yet (`onLoaded` reads `paused`): resuming it here would draw a map nobody sees
+        if (!this.isLoaded) {
+            return;
+        }
         if (paused) {
             this.nativeViewProtected?.onPause();
         } else {
