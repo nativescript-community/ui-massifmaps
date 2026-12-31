@@ -36,6 +36,7 @@
         "typings.android": "node ./scripts/typings/index.mjs android",
         "typings.ios": "node ./scripts/typings/index.mjs ios",
         "typings.api.check": "tsc -p ./scripts/api-typings/typecheck/tsconfig.json",
+        "typings.api.test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ./scripts/api-typings/wait.test.mjs",
         "examples": "node ./scripts/examples/index.mjs",
         "examples.check": "node ./scripts/examples/check.mjs",
         "sync": "node ./tools/sync.mjs",

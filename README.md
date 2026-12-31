@@ -183,6 +183,19 @@ const [lon, lat] = map.camera().position();
 
 Positions are accepted either way round — `[lon, lat]` or the plugin's own `{ lat, lon }` — so the two surfaces mix freely.
 
+`moveTo` returns the camera, so it can be chained and says nothing of when the flight ends. `flyTo` is the same move that settles: it resolves `'done'` once the camera has landed (at once for a move with no `duration`), `'timeout'` when its `timeout` ran out first, and `'cancelled'` after `cancel()`. It never rejects.
+
+```ts
+await map.camera().flyTo([5.7606, 45.2442], { zoom: 14, tilt: 60, duration: 800, timeout: 3000 });
+await map.camera().whenStopped(); // whatever flight is running
+```
+
+The end is the first `map.idle` after the flight, not the flight's last frame. A kinetic pan after a gesture is not a flight.
+
+`await map.whenTerrainReady({ timeout: 3000 })` settles the same way once the terrain stops holding the ground flat for tiles it is waiting on (`terrain().get('switching')`), which is when a 2D to 3D flight should start.
+
+A `MassifMap` view can be stopped without being unloaded, for a tab that is collapsed rather than closed: `map.pause()` / `map.resume()`, or `paused="true"` in markup. The plugin pauses the native view itself when it unloads; a map paused by the app stays so when its view loads. iOS: nothing to stop, its surface goes with its window.
+
 ### Events are Observable events
 
 ```ts
@@ -217,6 +230,8 @@ base.on('vectortile.clicked', (e) => {
 });
 ```
 
+A tap a layer claims never reaches `map.clicked`: the SDK asks the layers first, and only an unclaimed tap becomes a map click. No timer is needed to tell a line tap from a map tap, claim the line's (`vectortile.clicked`, `vectorelement.clicked`). `map.clicked` with `clickType` `CLICK_TYPE_SINGLE` is also confirmed: while `doubleClickDetection` is on (the default) the SDK holds a tap for `doubleClickMaxDuration` (0.4 s) to see whether a second one follows, and with `zoomGestures` on (the default) a double tap zooms and is never reported as a click.
+
 `e.consumable` says whether that will do anything. Only a **consumable** event can be claimed — `vectortile.clicked`, `vectorelement.clicked` and `celestial.clicked`; `map.clicked` cannot, because `MapEventListener::onMapClicked` returns void and there is nothing to tell. Setting it anywhere else is accepted, ignored, and warned about once.
 
 ### Methods
@@ -230,6 +245,14 @@ const metres = hillshade.call('getElevations', [[5.76, 45.24], [5.77, 45.25]]); 
 
 // on a worker; `extract` runs while the result is alive, because the facade frees it afterwards
 const data = await source.callAsync('loadTile', [[8467, 5852, 14]], (t) => t.getData('data'));
+```
+
+A name known only at run time (a probe list, a settings record) cannot be a typed path: `getByName`, `setByName`, `applyByName` and `callByName` take a plain string, on an object and on a `group()`. `isValuePath(cls, name)` from `@massif-maps/typings` narrows a string to the typed path when it is one.
+
+```ts
+const terrain = map.terrain();
+terrain.call('getElevation', [5.76, 45.24]); // a method of the object a group stands for
+for (const name of probes) terrain.getByName(name);
 ```
 
 A method can be addressed through a path: `base.call('tileDecoder.loadTile', [8467, 5852, 14])`. A style parameter is *not* one of them any more - it is a property, `base.set('style.params.buildings', 'false')`.

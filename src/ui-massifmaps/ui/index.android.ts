@@ -125,9 +125,42 @@ export class MassifMap<T = DefaultLatLonKeys> extends MassifMapViewBase {
         return view;
     }
 
+    protected getViewSize() {
+        const view = this.nativeViewProtected;
+        return view ? { width: view.getWidth(), height: view.getHeight() } : null;
+    }
+
+    // the renderer is only reachable through the object API
+    protected getRenderedSize() {
+        if (!this.nativeViewProtected || !(com as any)?.massifmaps?.api?.MassifInterop) {
+            return null;
+        }
+        const state = this.objectApiView('getRenderedSize')?.getMapRenderer().getViewState();
+        return state ? { width: state.getScreenWidth(), height: state.getScreenHeight() } : null;
+    }
+
+    protected claimTouch(action: string) {
+        if (action === 'down') {
+            this.nativeViewProtected?.getParent()?.requestDisallowInterceptTouchEvent(true);
+        }
+    }
+
+    protected setNativePaused(paused: boolean) {
+        // a view that is not loaded is paused already (`onUnloaded`) or not started yet (`onLoaded` reads `paused`): resuming it here would draw a map nobody sees
+        if (!this.isLoaded) {
+            return;
+        }
+        if (paused) {
+            this.nativeViewProtected?.onPause();
+        } else {
+            this.nativeViewProtected?.onResume();
+        }
+    }
+
     onLoaded() {
         super.onLoaded();
-        if (this.nativeViewProtected) {
+        // a map paused by the app stays paused when its view loads
+        if (this.nativeViewProtected && !this.paused) {
             this.nativeViewProtected.onResume();
         }
     }

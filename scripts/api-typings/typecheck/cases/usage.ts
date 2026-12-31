@@ -9,7 +9,8 @@
  */
 import { MapCamera, MassifLayer, MassifMap, MassifObject, attach, create, createLayer, createSource, find } from '../../../../src/ui-massifmaps/api/index.common';
 import { SunExposureStatus } from '../../../../src/ui-massifmaps/api/index.common';
-import type { Json } from '../../../../src/ui-massifmaps/api/index.common';
+import type { Json, WaitResult } from '../../../../src/ui-massifmaps/api/index.common';
+import { isMethodName, isValuePath } from '@massif-maps/typings';
 
 declare const view: any;
 
@@ -426,3 +427,40 @@ void arrow;
 
 // @ts-expect-error the index is a number
 arrowBuilder.call('buildArrowAtIndex', [[2.16, 41.39]], 'one');
+
+// --- names known only at run time, and the waits -------------------------------------------------
+
+declare const probes: string[];
+const ground = map.terrain();
+
+// a method of the object a group stands for
+const groundHeight: number = ground.call('getElevation', [5.76, 45.24]);
+void groundHeight;
+
+// @ts-expect-error a method of the composite layer, not of the terrain
+ground.call('addExternalDataSource', 'hillshade', 0, 1);
+
+for (const name of probes) {
+    ground.getByName(name);
+    ground.setByName(name, 1);
+    map.getByName(name);
+    // @ts-expect-error a plain string is not a typed path
+    ground.get(name);
+    if (isValuePath('massif::TerrainOptions', name)) {
+        ground.get(name);
+    }
+    if (isMethodName('massif::TerrainOptions', name)) {
+        ground.call(name, ...([] as never));
+    }
+}
+
+const landed: Promise<WaitResult> = map.camera().flyTo([5.76, 45.24], { zoom: 14, duration: 800, timeout: 3000 });
+const stopped: Promise<WaitResult> = map.camera().whenStopped();
+const ready: Promise<WaitResult> = map.whenTerrainReady({ timeout: 3000 });
+void landed;
+void stopped;
+void ready;
+map.camera().flyTo([5.76, 45.24]).cancel();
+
+// @ts-expect-error the result is a word, not a boolean
+const flag: boolean = await map.camera().whenStopped();
