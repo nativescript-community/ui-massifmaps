@@ -5,7 +5,8 @@
  *   DEBUGMASSIF=1 ns run ios
  *
  * MASSIF_SDK_HOME is the SDK checkout (as on android). MASSIF_IOS_TARGET forces simulator, device or catalyst
- * (comma separated to build several). Without it, `--device` in the command line means device, else simulator.
+ * (comma separated to build several). Without it, a catalyst prepare means catalyst, `--device` in the command line
+ * means device, else simulator.
  * Incremental: a no-op xcodebuild when no SDK source changed. Skipped in CI.
  */
 const path = require('path');
@@ -14,12 +15,15 @@ const { spawnSync } = require('child_process');
 
 const DEFAULT_SDK_HOME = '/Volumes/dev/massif/massif-sdk';
 
-function massifTargets(env, argv) {
+function massifTargets(env, argv, isCatalyst) {
     if (!env.DEBUGMASSIF || env.CI) {
         return [];
     }
     if (env.MASSIF_IOS_TARGET) {
         return env.MASSIF_IOS_TARGET.split(',').map((target) => target.trim()).filter(Boolean);
+    }
+    if (isCatalyst) {
+        return ['catalyst'];
     }
     return argv.some((arg) => arg === '--device' || arg === '--for-device' || arg === '--forDevice') ? ['device'] : ['simulator'];
 }
@@ -30,7 +34,11 @@ module.exports = function ($logger, projectData, injector, hookArgs) {
         (hookArgs && hookArgs.checkForChangesOpts && hookArgs.checkForChangesOpts.platform) ||
         ''
     ).toLowerCase();
-    const targets = platformName === 'ios' ? massifTargets(process.env, process.argv) : [];
+    // The CLI reports Catalyst as "ios": tell it apart by the requested platform or the platforms/ folder.
+    const requested = String((hookArgs && hookArgs.prepareData && hookArgs.prepareData.platform) || '').toLowerCase();
+    const projectRoot = hookArgs && hookArgs.platformData && hookArgs.platformData.projectRoot;
+    const isCatalyst = requested === 'catalyst' || (!!projectRoot && path.basename(projectRoot) === 'catalyst');
+    const targets = platformName === 'ios' ? massifTargets(process.env, process.argv, isCatalyst) : [];
     if (!targets.length) {
         return;
     }
