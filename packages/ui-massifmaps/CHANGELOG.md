@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.2.0](https://github.com/nativescript-community/ui-massifmaps/compare/v5.1.5...v5.2.0) (2026-12-31)
+
+### Features
+
+* **api:** public pause and resume, a flight and a terrain wait that settle, typed access for run-time names ([377b6fa](https://github.com/nativescript-community/ui-massifmaps/commit/377b6fad46b8782273b085417a09dcf51aa9128c))
+
 ## [5.1.5](https://github.com/nativescript-community/ui-massifmaps/compare/v5.1.4...v5.1.5) (2026-12-19)
 
 **Note:** Version bump only for package @nativescript-community/ui-massifmaps
