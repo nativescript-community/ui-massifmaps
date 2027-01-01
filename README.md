@@ -53,6 +53,7 @@
 	* [Moving over a piece at a time](#moving-over-a-piece-at-a-time)
 	* [Typings](#typings)
 	* [Requirements and known gaps](#requirements-and-known-gaps)
+* [Mac Catalyst mouse and trackpad input](#mac-catalyst-mouse-and-trackpad-input)
 * [The example gallery](#the-example-gallery)
 * [Usage in Svelte](#usage-in-svelte)
 	* [Examples](#examples)
@@ -320,6 +321,52 @@ That is what makes a wrong path, a misspelt spec key, an enum constant from the 
 - A **collection** is read one element per crossing (`collect()`); a route's path and an elevation profile use the flat numeric channel instead.
 - **Geocoding has no facade surface** — see [Routing](#routing). An SDK gap, not a plugin one.
 - **An object property's value type is a bare `Handle`.** The brand is invariant, so branding it would reject the subclasses the SDK accepts (a `PolygonGeometry` where a `Geometry` is declared). The class is still known — `group()` stays fully typed — and the SDK downcasts and refuses a wrong class at runtime.
+
+
+[](#mac-catalyst-mouse-and-trackpad-input)
+
+
+[](#mac-catalyst-mouse-and-trackpad-input)
+
+## Mac Catalyst mouse and trackpad input
+
+On Mac Catalyst the map gets touches only: no wheel, no trackpad pinch, no right button. The optional module `@nativescript-community/ui-massifmaps/catalyst` gives the map the behaviour of its web version, from the generic input plugin [`@nativescript-community/ui-catalyst`](https://github.com/nativescript-community/ui-catalyst), which reports the events and knows nothing about maps; the module turns them into camera moves with the same calls and tuning as the SDK's web map view. Left click and left drag stay the map's own.
+
+| Input | Does |
+| --- | --- |
+| mouse wheel | zoom toward the cursor |
+| two-finger scroll | zoom toward the cursor, or pan (`scroll: 'pan'`) |
+| trackpad pinch | zoom toward the pinch centre |
+| trackpad rotation | rotate |
+| right-button drag, option + left-drag | rotate around the centre and tilt |
+| right click | the map raises `mapSecondaryClicked` (and `onSecondaryClick` is called) with the place under the cursor |
+
+It does nothing outside Mac Catalyst (iOS, iPadOS, Android): no platform check is needed in the app.
+
+`@nativescript-community/ui-catalyst` is an **optional peer dependency**: the map plugin never installs it, an app that uses the module adds both. Add the `UIApplicationSupportsIndirectInputEvents` key to `App_Resources/iOS/Info.plist` as its README says.
+
+```ts
+import { installCatalystMap } from '@nativescript-community/ui-massifmaps/catalyst';
+
+function onMapReady(event) {
+    const map = event.object; // a MassifMap
+    const uninstall = installCatalystMap(map, {
+        rotate: () => !northUpLocked,
+        onSecondaryClick: (point, position) => showPlaceMenu(position.latitude, position.longitude)
+    });
+    // later: uninstall();
+}
+// or, anywhere: map.on('mapSecondaryClicked', (e) => e.data.position)
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `catalyst` | | the `Catalyst` of the map view, when the app has one already to listen to more events; without it the module attaches (and detaches) its own |
+| `zoom`, `rotate`, `tilt` | `true` | `boolean` or `() => boolean`, read for every event: switch a gesture off while a mode is on |
+| `scroll` | `'zoom'` | what a two-finger scroll does, `'zoom'` or `'pan'` (or a function). The mouse wheel always zooms |
+| `onSecondaryClick` | | `(point, position)`: the right button pressed and released without moving; `position` is `{ latitude, longitude }` |
+
+The math (zoom around the cursor with the SDK's `onWheelZoomXY`, rotation around the centre, tilt, the wheel-to-zoom curve) is the web map view's, applied through the native map view's `rotateDurationSeconds`, `tiltDurationSeconds`, `panDurationSeconds` and `onWheelZoomXY`.
 
 
 [](#the-example-gallery)
