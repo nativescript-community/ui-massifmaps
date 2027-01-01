@@ -18,6 +18,14 @@
         "@massif-maps/typings": "^6.5.0",
         "@nativescript/hook": "~2.0.0"
     },
+    "peerDependencies": {
+        "@nativescript-community/ui-catalyst": ">=1.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@nativescript-community/ui-catalyst": {
+            "optional": true
+        }
+    },
     "nativescript": {
         "platforms": {
             "android": "6.0.0",
