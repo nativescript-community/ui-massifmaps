@@ -1732,7 +1732,7 @@ __metadata:
 
 "@nativescript-community/template-snippet@file:demo-snippets::locator=root-workspace-0b6124%40workspace%3A.":
   version: 0.0.1
-  resolution: "@nativescript-community/template-snippet@file:demo-snippets#demo-snippets::hash=25ac04&locator=root-workspace-0b6124%40workspace%3A."
+  resolution: "@nativescript-community/template-snippet@file:demo-snippets#demo-snippets::hash=4370e2&locator=root-workspace-0b6124%40workspace%3A."
   dependencies:
     "@massif-maps/styles": "npm:^1.0.0"
     "@nativescript-community/ui-drawer": "npm:^0.1.32"
@@ -1742,7 +1742,7 @@ __metadata:
     "@nativescript-community/ui-material-slider": "npm:^7.3.2"
     "@nativescript-community/ui-persistent-bottomsheet": "npm:^0.1.12"
     vue-property-decorator: "npm:9.1.2"
-  checksum: 10/a4833bc4a01bd5b800ab16d01db760ac9cfab89a9fef403a50386891af79ebd6a7b925f99aa91f41d846fd8788f04fe19e378b1c2be7eeddc4897668c7c214e4
+  checksum: 10/0c61ca852c3daeb915c9c18f5f43e9350f97498b50a20808e52c764f19cb75cf613297160eecfe62efe4d5c81f88265ae31a08a3403585503c5657c01d859e01
   languageName: node
   linkType: hard
 
@@ -1783,6 +1783,11 @@ __metadata:
   dependencies:
     "@massif-maps/typings": "npm:^6.5.0"
     "@nativescript/hook": "npm:~2.0.0"
+  peerDependencies:
+    "@nativescript-community/ui-catalyst": ">=1.0.0"
+  peerDependenciesMeta:
+    "@nativescript-community/ui-catalyst":
+      optional: true
   languageName: unknown
   linkType: soft
 
