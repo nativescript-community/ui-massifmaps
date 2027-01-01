@@ -47,6 +47,7 @@
 <li><a href="#requirements-and-known-gaps">Requirements and known gaps</a></li>
 </ul>
 </li>
+<li><a href="#mac-catalyst-mouse-and-trackpad-input">Mac Catalyst mouse and trackpad input</a></li>
 <li><a href="#the-example-gallery">The example gallery</a></li>
 <li><a href="#usage-in-svelte">Usage in Svelte</a>
 <ul>
@@ -177,6 +178,80 @@ of <code>set</code>.</p>
 <li><strong>Geocoding has no facade surface</strong> — see <a href="#routing">Routing</a>. An SDK gap, not a plugin one.</li>
 <li><strong>An object property's value type is a bare <code>Handle</code>.</strong> The brand is invariant, so branding it would reject the subclasses the SDK accepts (a <code>PolygonGeometry</code> where a <code>Geometry</code> is declared). The class is still known — <code>group()</code> stays fully typed — and the SDK downcasts and refuses a wrong class at runtime.</li>
 </ul>
+<p><a href="#mac-catalyst-mouse-and-trackpad-input"></a></p>
+<p><a href="#mac-catalyst-mouse-and-trackpad-input"></a></p>
+<h2 id="mac-catalyst-mouse-and-trackpad-input" class="tsd-anchor-link">Mac Catalyst mouse and trackpad input<a href="#mac-catalyst-mouse-and-trackpad-input" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>On Mac Catalyst the map gets touches only: no wheel, no trackpad pinch, no right button. The optional module <code>@nativescript-community/ui-massifmaps/catalyst</code> gives the map the behaviour of its web version, from the generic input plugin <a href="https://github.com/nativescript-community/ui-catalyst"><code>@nativescript-community/ui-catalyst</code></a>, which reports the events and knows nothing about maps; the module turns them into camera moves with the same calls and tuning as the SDK's web map view. Left click and left drag stay the map's own.</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mouse wheel</td>
+<td>zoom toward the cursor</td>
+</tr>
+<tr>
+<td>two-finger scroll</td>
+<td>zoom toward the cursor, or pan (<code>scroll: 'pan'</code>)</td>
+</tr>
+<tr>
+<td>trackpad pinch</td>
+<td>zoom toward the pinch centre</td>
+</tr>
+<tr>
+<td>trackpad rotation</td>
+<td>rotate</td>
+</tr>
+<tr>
+<td>right-button drag, option + left-drag</td>
+<td>rotate around the centre and tilt</td>
+</tr>
+<tr>
+<td>right click</td>
+<td>the map raises <code>mapSecondaryClicked</code> (and <code>onSecondaryClick</code> is called) with the place under the cursor</td>
+</tr>
+</tbody>
+</table>
+<p>It does nothing outside Mac Catalyst (iOS, iPadOS, Android): no platform check is needed in the app.</p>
+<p><code>@nativescript-community/ui-catalyst</code> is an <strong>optional peer dependency</strong>: the map plugin never installs it, an app that uses the module adds both. Add the <code>UIApplicationSupportsIndirectInputEvents</code> key to <code>App_Resources/iOS/Info.plist</code> as its README says.</p>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">installCatalystMap</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@nativescript-community/ui-massifmaps/catalyst&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">function</span><span class="hl-1"> </span><span class="hl-7">onMapReady</span><span class="hl-1">(</span><span class="hl-2">event</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">map</span><span class="hl-1"> = </span><span class="hl-2">event</span><span class="hl-1">.</span><span class="hl-2">object</span><span class="hl-1">; </span><span class="hl-4">// a MassifMap</span><br/><span class="hl-1">    </span><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">uninstall</span><span class="hl-1"> = </span><span class="hl-7">installCatalystMap</span><span class="hl-1">(</span><span class="hl-2">map</span><span class="hl-1">, {</span><br/><span class="hl-1">        </span><span class="hl-7">rotate</span><span class="hl-2">:</span><span class="hl-1"> () </span><span class="hl-5">=&gt;</span><span class="hl-1"> !</span><span class="hl-2">northUpLocked</span><span class="hl-1">,</span><br/><span class="hl-1">        </span><span class="hl-7">onSecondaryClick</span><span class="hl-2">:</span><span class="hl-1"> (</span><span class="hl-2">point</span><span class="hl-1">, </span><span class="hl-2">position</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> </span><span class="hl-7">showPlaceMenu</span><span class="hl-1">(</span><span class="hl-2">position</span><span class="hl-1">.</span><span class="hl-2">latitude</span><span class="hl-1">, </span><span class="hl-2">position</span><span class="hl-1">.</span><span class="hl-2">longitude</span><span class="hl-1">)</span><br/><span class="hl-1">    });</span><br/><span class="hl-1">    </span><span class="hl-4">// later: uninstall();</span><br/><span class="hl-1">}</span><br/><span class="hl-4">// or, anywhere: map.on(&#39;mapSecondaryClicked&#39;, (e) =&gt; e.data.position)</span>
+</code><button type="button">Copy</button></pre>
+
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalyst</code></td>
+<td></td>
+<td>the <code>Catalyst</code> of the map view, when the app has one already to listen to more events; without it the module attaches (and detaches) its own</td>
+</tr>
+<tr>
+<td><code>zoom</code>, <code>rotate</code>, <code>tilt</code></td>
+<td><code>true</code></td>
+<td><code>boolean</code> or <code>() =&gt; boolean</code>, read for every event: switch a gesture off while a mode is on</td>
+</tr>
+<tr>
+<td><code>scroll</code></td>
+<td><code>'zoom'</code></td>
+<td>what a two-finger scroll does, <code>'zoom'</code> or <code>'pan'</code> (or a function). The mouse wheel always zooms</td>
+</tr>
+<tr>
+<td><code>onSecondaryClick</code></td>
+<td></td>
+<td><code>(point, position)</code>: the right button pressed and released without moving; <code>position</code> is <code>{ latitude, longitude }</code></td>
+</tr>
+</tbody>
+</table>
+<p>The math (zoom around the cursor with the SDK's <code>onWheelZoomXY</code>, rotation around the centre, tilt, the wheel-to-zoom curve) is the web map view's, applied through the native map view's <code>rotateDurationSeconds</code>, <code>tiltDurationSeconds</code>, <code>panDurationSeconds</code> and <code>onWheelZoomXY</code>.</p>
 <p><a href="#the-example-gallery"></a></p>
 <p><a href="#the-example-gallery"></a></p>
 <h2 id="the-example-gallery" class="tsd-anchor-link">The example gallery<a href="#the-example-gallery" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>The demo app opens on the same gallery the Android demo does — the SDK's own examples, grouped into the same sections, in the same order, with the same titles, descriptions and screenshots.</p>
@@ -303,4 +378,4 @@ One easy solution is t modify <code>~/.gitconfig</code> and add</p>
 
 <p><a href="#questions"></a></p>
 <h2 id="questions-1" class="tsd-anchor-link">Questions<a href="#questions-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2><p>If you have any questions/issues/comments please feel free to create an issue or start a conversation in the <a href="https://nativescript.org/discord">NativeScript Community Discord</a>.</p>
-</div></div><div class="col-sidebar"><div class="page-menu"><div class="tsd-navigation settings"><details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg><h3>Settings</h3></summary><div class="tsd-accordion-details"><div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span><ul id="tsd-filter-options"><li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li><li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div><div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div><details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg><h3>On This Page</h3></summary><div class="tsd-accordion-details"><a href="#table-of-contents"><span>Table of <wbr/>Contents</span></a><a href="#installation"><span>Installation</span></a><a href="#api"><span>API</span></a><a href="#the-surface-api"><span>The surface <wbr/>API</span></a><ul><li><a href="#getting-a-map"><span>Getting a map</span></a></li><li><a href="#layers-and-sources-are-specs"><span>Layers and sources are specs</span></a></li><li><a href="#properties"><span>Properties</span></a></li><li><a href="#the-camera"><span>The camera</span></a></li><li><a href="#events-are-observable-events"><span>Events are <wbr/>Observable events</span></a></li><li><a href="#methods"><span>Methods</span></a></li><li><a href="#routing"><span>Routing</span></a></li><li><a href="#moving-over-a-piece-at-a-time"><span>Moving over a piece at a time</span></a></li><li><a href="#typings"><span>Typings</span></a></li><li><a href="#requirements-and-known-gaps"><span>Requirements and known gaps</span></a></li></ul><a href="#the-example-gallery"><span>The example gallery</span></a><a href="#usage-in-svelte"><span>Usage in <wbr/>Svelte</span></a><ul><li><a href="#examples"><span>Examples</span></a></li></ul><a href="#usage-in-vue"><span>Usage in <wbr/>Vue</span></a><ul><li><a href="#examples-1"><span>Examples</span></a></li></ul><a href="#demos-and-development"><span>Demos and <wbr/>Development</span></a><ul><li><a href="#repo-setup"><span>Repo <wbr/>Setup</span></a></li><li><a href="#build"><span>Build</span></a></li><li><a href="#demos"><span>Demos</span></a></li></ul><a href="#contributing"><span>Contributing</span></a><ul><li><a href="#update-repo"><span>Update repo</span></a></li><li><a href="#update-readme"><span>Update readme</span></a></li><li><a href="#update-doc"><span>Update doc</span></a></li><li><a href="#publish"><span>Publish</span></a></li><li><a href="#modifying-submodules"><span>modifying submodules</span></a></li></ul><a href="#questions"><span>Questions</span></a><a href="#demos-and-development-1"><span>Demos and <wbr/>Development</span></a><ul><li><a href="#repo-setup-1"><span>Repo <wbr/>Setup</span></a></li><li><a href="#build-1"><span>Build</span></a></li><li><a href="#demos-1"><span>Demos</span></a></li></ul><a href="#contributing-1"><span>Contributing</span></a><ul><li><a href="#update-repo-1"><span>Update repo</span></a></li><li><a href="#update-readme-1"><span>Update readme</span></a></li><li><a href="#update-doc-1"><span>Update doc</span></a></li><li><a href="#publish-1"><span>Publish</span></a></li><li><a href="#modifying-submodules-1"><span>modifying submodules</span></a></li></ul><a href="#questions-1"><span>Questions</span></a></div></details></div><div class="site-menu"><nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://docs.nativescript.org" class="tsd-nav-link">Nativescript Doc</a></nav><nav class="tsd-navigation"><a href="modules.html">@nativescript-community/ui-massifmaps</a><ul class="tsd-small-nested-navigation" id="tsd-nav-container"><li>Loading...</li></ul></nav></div></div></div><footer><p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer><div class="overlay"></div></body></html>
+</div></div><div class="col-sidebar"><div class="page-menu"><div class="tsd-navigation settings"><details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg><h3>Settings</h3></summary><div class="tsd-accordion-details"><div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span><ul id="tsd-filter-options"><li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li><li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div><div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div><details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg><h3>On This Page</h3></summary><div class="tsd-accordion-details"><a href="#table-of-contents"><span>Table of <wbr/>Contents</span></a><a href="#installation"><span>Installation</span></a><a href="#api"><span>API</span></a><a href="#the-surface-api"><span>The surface <wbr/>API</span></a><ul><li><a href="#getting-a-map"><span>Getting a map</span></a></li><li><a href="#layers-and-sources-are-specs"><span>Layers and sources are specs</span></a></li><li><a href="#properties"><span>Properties</span></a></li><li><a href="#the-camera"><span>The camera</span></a></li><li><a href="#events-are-observable-events"><span>Events are <wbr/>Observable events</span></a></li><li><a href="#methods"><span>Methods</span></a></li><li><a href="#routing"><span>Routing</span></a></li><li><a href="#moving-over-a-piece-at-a-time"><span>Moving over a piece at a time</span></a></li><li><a href="#typings"><span>Typings</span></a></li><li><a href="#requirements-and-known-gaps"><span>Requirements and known gaps</span></a></li></ul><a href="#mac-catalyst-mouse-and-trackpad-input"><span>Mac <wbr/>Catalyst mouse and trackpad input</span></a><a href="#the-example-gallery"><span>The example gallery</span></a><a href="#usage-in-svelte"><span>Usage in <wbr/>Svelte</span></a><ul><li><a href="#examples"><span>Examples</span></a></li></ul><a href="#usage-in-vue"><span>Usage in <wbr/>Vue</span></a><ul><li><a href="#examples-1"><span>Examples</span></a></li></ul><a href="#demos-and-development"><span>Demos and <wbr/>Development</span></a><ul><li><a href="#repo-setup"><span>Repo <wbr/>Setup</span></a></li><li><a href="#build"><span>Build</span></a></li><li><a href="#demos"><span>Demos</span></a></li></ul><a href="#contributing"><span>Contributing</span></a><ul><li><a href="#update-repo"><span>Update repo</span></a></li><li><a href="#update-readme"><span>Update readme</span></a></li><li><a href="#update-doc"><span>Update doc</span></a></li><li><a href="#publish"><span>Publish</span></a></li><li><a href="#modifying-submodules"><span>modifying submodules</span></a></li></ul><a href="#questions"><span>Questions</span></a><a href="#demos-and-development-1"><span>Demos and <wbr/>Development</span></a><ul><li><a href="#repo-setup-1"><span>Repo <wbr/>Setup</span></a></li><li><a href="#build-1"><span>Build</span></a></li><li><a href="#demos-1"><span>Demos</span></a></li></ul><a href="#contributing-1"><span>Contributing</span></a><ul><li><a href="#update-repo-1"><span>Update repo</span></a></li><li><a href="#update-readme-1"><span>Update readme</span></a></li><li><a href="#update-doc-1"><span>Update doc</span></a></li><li><a href="#publish-1"><span>Publish</span></a></li><li><a href="#modifying-submodules-1"><span>modifying submodules</span></a></li></ul><a href="#questions-1"><span>Questions</span></a></div></details></div><div class="site-menu"><nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://docs.nativescript.org" class="tsd-nav-link">Nativescript Doc</a></nav><nav class="tsd-navigation"><a href="modules.html">@nativescript-community/ui-massifmaps</a><ul class="tsd-small-nested-navigation" id="tsd-nav-container"><li>Loading...</li></ul></nav></div></div></div><footer><p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer><div class="overlay"></div></body></html>
