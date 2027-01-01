@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.3.0](https://github.com/nativescript-community/ui-massifmaps/compare/v5.2.0...v5.3.0) (2027-01-01)
+
+### Features
+
+* **catalyst:** optional Mac Catalyst map input module ([6b4a1c2](https://github.com/nativescript-community/ui-massifmaps/commit/6b4a1c23904796f77aad3d0f7652d0a52153e639))
+
 ## [5.2.0](https://github.com/nativescript-community/ui-massifmaps/compare/v5.1.5...v5.2.0) (2026-12-31)
 
 ### Features

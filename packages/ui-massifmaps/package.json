@@ -1,6 +1,6 @@
 {
     "name": "@nativescript-community/ui-massifmaps",
-    "version": "5.2.0",
+    "version": "5.3.0",
     "description": "NativeScript plugin for MassifMaps SDK",
     "main": "index",
     "typings": "index.d.ts",
